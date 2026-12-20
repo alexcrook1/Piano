@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseNote, parseSong, midiToName, isBlack, starsFor } from '../src/music.js';
+import { SONGS } from '../src/songs.js';
+import { LEVELS } from '../src/lessons.js';
+
+test('parseNote basics', () => {
+  assert.equal(parseNote('C4').midi, 60);
+  assert.equal(parseNote('A4').midi, 69);
+  assert.equal(parseNote('F#4').midi, 66);
+  assert.equal(parseNote('Bb3').midi, 58);
+  assert.equal(parseNote('C4').step, 28);
+  assert.equal(midiToName(61), 'C#4');
+  assert.ok(isBlack(61));
+  assert.ok(!isBlack(60));
+});
+
+test('songs: every measure but possibly the last sums to 4 beats', () => {
+  for (const s of SONGS) {
+    s.measures.forEach((m, i) => {
+      const total = m.reduce((a, e) => a + e.beats, 0);
+      if (i < s.measures.length - 1) assert.equal(total, 4, `${s.id} bar ${i + 1} has ${total} beats`);
+      else assert.equal(total, 4, `${s.id} final bar has ${total} beats`);
+    });
+  }
+});
+
+test('songs have notes in a playable range', () => {
+  for (const s of SONGS) for (const e of s.events) for (const n of e.notes) assert.ok(n.midi >= 21 && n.midi <= 108);
+});
+
+test('lesson pools are non-empty and in range', () => {
+  for (const l of LEVELS) {
+    assert.ok(l.pool.length >= 4, l.id);
+    for (const n of l.pool) assert.ok(n.midi >= 21 && n.midi <= 108);
+  }
+});
+
+test('chord tokens and rests parse', () => {
+  const { events } = parseSong('C4+E4+G4/h r/h', 4);
+  assert.equal(events[0].midis.length, 3);
+  assert.ok(events[1].rest);
+});
+
+test('stars', () => {
+  assert.equal(starsFor(1), 3);
+  assert.equal(starsFor(0.75), 2);
+  assert.equal(starsFor(0.2), 1);
+});

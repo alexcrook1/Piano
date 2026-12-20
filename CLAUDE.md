@@ -1,0 +1,22 @@
+# Piano
+
+A home-built piano learning web app (PWA) for one family: reading lessons and songs, played on a digital piano over USB MIDI (or on-screen keys). Vite + vanilla JS + VexFlow. Deployed on Vercel from `main`; every push redeploys.
+
+## Layout
+- `src/music.js` pure note and song parsing (unit tested). `src/songs.js` built-in songs as text, `src/lessons.js` reading levels.
+- `src/input.js` one event bus for Web MIDI and on-screen keys. `src/keyboard.js` 88-key keyboard (window slides on phones).
+- `src/notation.js` VexFlow drawing (target note, song pages). `src/playShell.js` shared play layout.
+- `src/screens/*` screens, `src/store.js` localStorage profiles and progress, `src/router.js` tiny router.
+
+## Conventions
+- Song notation: `C4/q E4 G4/h | r/q C4+E4+G4/h` (duration sticks until changed; `.` dotted; `+` chord; `r` rest). `npm test` checks that every bar adds up.
+- Only add songs that are traditional or public domain. Chords for modern songs are generated or typed by the user, never copied lyrics or full arrangements.
+- British English in all user-facing text. Big touch targets: the players include an 8 year old.
+- Debug hook in the browser console: `__piano.emit('on', 60)` simulates a MIDI note.
+
+## Testing
+`npm test`, then `npm run build && npx vite preview` and drive it with headless Chrome (Playwright) at 390x844, 844x390 and 1280x800.
+The real piano cannot be tested from the sandbox: Web MIDI works in Chrome on Android/desktop only, not iOS Safari.
+
+## Planned next
+Cloud sync (Firebase) between devices, theory/rhythm/technique lessons, chord requests via AI with an editable chord editor, "make it easier" (key, simpler chords, one hand), timed playing mode.

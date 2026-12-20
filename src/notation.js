@@ -1,0 +1,155 @@
+// Drawing music with VexFlow (SVG). Everything is drawn into a viewBox so it scales to its container.
+import {
+  Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, Beam, StaveConnector, Barline,
+} from 'vexflow';
+import { vexKey } from './music.js';
+
+const INK = '#1f1b3a';
+const OK = '#16a34a';
+const BAD = '#dc2626';
+const CUR = '#2563eb';
+
+function makeContext(container, w, h) {
+  container.innerHTML = '';
+  const r = new Renderer(container, Renderer.Backends.SVG);
+  r.resize(w, h);
+  const ctx = r.getContext();
+  const svg = container.querySelector('svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  ctx.setFillStyle(INK);
+  ctx.setStrokeStyle(INK);
+  return ctx;
+}
+
+function style(el, colour) {
+  el.setStyle({ fillStyle: colour, strokeStyle: colour });
+}
+
+function buildNote(n, clef, duration = 'w', colour = INK) {
+  const note = new StaveNote({ keys: [vexKey(n)], duration, clef, auto_stem: true });
+  if (n.acc) note.addModifier(new Accidental(n.acc), 0);
+  style(note, colour);
+  return note;
+}
+
+/**
+ * Show one target note on a treble, bass or grand stave.
+ * state: 'idle' | 'ok' | 'bad'
+ */
+export function drawTarget(container, { note, clef, state = 'idle' }) {
+  const grand = clef === 'grand';
+  const W = 236;
+  const H = grand ? 225 : 125;
+  const ctx = makeContext(container, W, H);
+  const colour = state === 'ok' ? OK : state === 'bad' ? BAD : INK;
+  const noteClef = grand ? (note.midi >= 60 ? 'treble' : 'bass') : clef;
+
+  const mk = (y, c) => {
+    const s = new Stave(10, y, W - 20);
+    s.addClef(c).setContext(ctx).draw();
+    return s;
+  };
+  const top = grand ? mk(0, 'treble') : noteClef === 'treble' ? mk(0, 'treble') : null;
+  const bottom = grand ? mk(100, 'bass') : noteClef === 'bass' ? mk(0, 'bass') : null;
+  if (grand) {
+    new StaveConnector(top, bottom).setType('brace').setContext(ctx).draw();
+    new StaveConnector(top, bottom).setType('singleLeft').setContext(ctx).draw();
+  }
+  const stave = noteClef === 'treble' ? top : bottom;
+  const sn = buildNote(note, noteClef, 'w', colour);
+  const voice = new Voice({ num_beats: 4, beat_value: 4 }).setMode(Voice.Mode.SOFT);
+  voice.addTickables([sn]);
+  new Formatter().joinVoices([voice]).format([voice], 60);
+  sn.setXShift(46);
+  voice.draw(ctx, stave);
+}
+
+/** Split measures into pages */
+export function pagesFor(song, perPage) {
+  const pages = [];
+  for (let i = 0; i < song.measures.length; i += perPage) pages.push(song.measures.slice(i, i + perPage));
+  return pages;
+}
+
+/**
+ * Draw one page of a song.
+ * current: index of the event the player must play now (events before it are shown as done)
+ * wrong: true if the player just hit a wrong key
+ */
+export function drawSongPage(container, song, { page, perPage, current, wrong = false }) {
+  const clef = song.hand === 'left' ? 'bass' : 'treble';
+  const W = perPage >= 4 ? 700 : perPage === 3 ? 580 : 420;
+  const H = 150;
+  const ctx = makeContext(container, W, H);
+  const pages = pagesFor(song, perPage);
+  const measures = pages[page] || [];
+  const firstPage = page === 0;
+  const clefW = 46 + (firstPage ? 26 : 0);
+  const mw = (W - 12 - clefW) / perPage;
+  const totalMeasures = song.measures.length;
+  let x = 6;
+  let currentNote = null;
+  let currentStave = null;
+
+  measures.forEach((m, i) => {
+    const absMeasure = page * perPage + i;
+    const width = mw + (i === 0 ? clefW : 0);
+    const stave = new Stave(x, 0, width);
+    if (i === 0) {
+      stave.addClef(clef);
+      if (firstPage) stave.addTimeSignature('4/4');
+    }
+    if (absMeasure === totalMeasures - 1) stave.setEndBarType(Barline.type.END);
+    stave.setContext(ctx).draw();
+
+    const notes = m.map((ev) => {
+      const dur = ev.dur + (ev.dotted ? 'd' : '');
+      const done = ev.index < current;
+      const isCur = ev.index === current;
+      const colour = done ? OK : isCur ? (wrong ? BAD : CUR) : INK;
+      let sn;
+      if (ev.rest) {
+        sn = new StaveNote({ keys: [clef === 'bass' ? 'd/3' : 'b/4'], duration: dur + 'r', clef });
+      } else {
+        sn = new StaveNote({ keys: ev.notes.map(vexKey), duration: dur, clef, auto_stem: true });
+        ev.notes.forEach((n, k) => n.acc && sn.addModifier(new Accidental(n.acc), k));
+      }
+      if (ev.dotted) Dot.buildAndAttach([sn], { all: true });
+      style(sn, colour);
+      if (isCur) currentNote = sn;
+      return sn;
+    });
+    const voice = new Voice({ num_beats: 4, beat_value: 4 }).setMode(Voice.Mode.SOFT);
+    voice.addTickables(notes);
+    const avail = Math.max(50, stave.getNoteEndX() - stave.getNoteStartX() - 14);
+    new Formatter().joinVoices([voice]).format([voice], avail);
+    const beams = Beam.generateBeams(notes);
+    voice.draw(ctx, stave);
+    beams.forEach((b) => b.setContext(ctx).draw());
+    if (currentNote && !currentStave) currentStave = stave;
+    x += width;
+  });
+
+  // soft highlight behind the current note
+  if (currentNote && currentStave) {
+    const nx = currentNote.getAbsoluteX();
+    const y0 = currentStave.getYForLine(0);
+    ctx.save();
+    ctx.setFillStyle(wrong ? 'rgba(220,38,38,0.12)' : 'rgba(37,99,235,0.13)');
+    ctx.fillRect(nx - 13, y0 - 26, 34, 40 + 52);
+    ctx.restore();
+  }
+  return { pages: pages.length };
+}
+
+/** page number a given event index lives on */
+export function pageOfEvent(song, index, perPage) {
+  for (let m = 0; m < song.measures.length; m++) {
+    if (song.measures[m].some((e) => e.index === index)) return Math.floor(m / perPage);
+  }
+  return Math.floor((song.measures.length - 1) / perPage);
+}
