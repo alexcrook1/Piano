@@ -60,9 +60,14 @@ export const LIBRARY = [
     id: 'bargain',
     title: 'The Girl from Bargain Booze',
     artist: 'Lancashire Hotpots',
-    status: 'wishlist',
-    note: 'Waiting for chords. Tell Claude the key, or name a tutorial you are following, and it will be added.',
-    parts: [],
+    key: 'A major (probably)',
+    bpm: 120,
+    status: 'ready',
+    note: 'Chords found by automatic chord detection on recordings, not from a written chart, so they may be wrong. Two versions were detected. Check by ear, then tell Claude what to fix.',
+    parts: [
+      { id: 'a', title: 'Chords, version 1', bars: ['A', 'E', 'C#m', 'A'] },
+      { id: 'b', title: 'Chords, version 2', bars: ['A', 'E', 'D', 'C#m'] },
+    ],
   },
 ];
 
