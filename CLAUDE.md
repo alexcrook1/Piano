@@ -17,7 +17,7 @@ A home-built piano learning web app (PWA) for one family: reading lessons and so
 ## Library (songs the family asks for)
 - `src/library.js` holds the family's requested songs as chord progressions (no lyrics, no copied arrangements). Each part is a list of bars; a bar has 1, 2 or 4 chords. `voiceChord` in `src/music.js` turns chord symbols into right-hand voicings with smooth voice leading; slash chords put the bass note lowest.
 - `status: 'wishlist'` entries are shown as "waiting for chords". When Alex names a new song: search for chord charts, add an entry with a `note` saying where the chords came from and to check by ear, never invent chords that were not found.
-- Wishlist so far: Wish You Were Here, Telegraph Road, Another Love, the cure (all added), The Girl from Bargain Booze (only automatic chord detection found: A E C#m / A E D C#m, marked as unverified).
+- Wishlist so far: Wish You Were Here, Telegraph Road, Another Love, the cure (all added), The Girl from Bargain Booze (only automatic chord detection found: A E C#m / A E D C#m, marked as unverified), Winter Song (Sam Fender's cover of an Alan Hull song; one guitar chart, bar lengths guessed).
 
 ## Testing
 `npm test`, then `npm run build && npx vite preview` and drive it with headless Chrome (Playwright) at 390x844, 844x390 and 1280x800.

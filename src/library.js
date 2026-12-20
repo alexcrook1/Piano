@@ -69,6 +69,19 @@ export const LIBRARY = [
       { id: 'b', title: 'Chords, version 2', bars: ['A', 'E', 'D', 'C#m'] },
     ],
   },
+  {
+    id: 'winter',
+    title: 'Winter Song',
+    artist: 'Sam Fender (Alan Hull song)',
+    key: 'C major (probably)',
+    bpm: 66,
+    status: 'ready',
+    note: 'Chord order from one published guitar chart (no key or capo given, and the chart does not show bar lengths, so the bars and tempo here are a guess). The chords are best read as the guitar shapes, so the record may sit in a different key. Check by ear.',
+    parts: [
+      { id: 'verse', title: 'Verse pattern', bars: ['C', 'Dm7', 'C', 'Dm7', 'C', 'Dm7', 'C', 'Dm7'] },
+      { id: 'refrain', title: 'Refrain and outro', bars: ['C Em', 'Dm7', 'Dm7 C', 'Dm7'] },
+    ],
+  },
 ];
 
 const DUR = { 1: 'w', 2: 'h', 4: 'q' };
