@@ -82,6 +82,20 @@ export const LIBRARY = [
       { id: 'refrain', title: 'Refrain and outro', bars: ['C Em', 'Dm7', 'Dm7 C', 'Dm7'] },
     ],
   },
+  {
+    id: 'intoarms',
+    title: 'Into My Arms',
+    artist: 'Nick Cave and the Bad Seeds',
+    key: 'C major',
+    bpm: 80,
+    status: 'ready',
+    note: 'Chord order from a published chart (several charts agree on the main chords). Bar lengths and tempo are a guess, one or two chords per bar. Check by ear.',
+    parts: [
+      { id: 'intro', title: 'Intro', bars: ['F', 'C', 'F', 'C'] },
+      { id: 'verse', title: 'Verse pattern', bars: ['F C', 'F C', 'F C', 'G', 'Em G'] },
+      { id: 'chorus', title: 'Chorus', bars: ['Dm', 'C', 'Dm', 'C'] },
+    ],
+  },
 ];
 
 const DUR = { 1: 'w', 2: 'h', 4: 'q' };
