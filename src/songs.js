@@ -1,6 +1,7 @@
 // Built-in songs. Only traditional / public domain tunes live here.
 // hand: 'right' (treble clef) or 'left' (bass clef). bpm is the "listen" tempo.
 import { parseSong } from './music.js';
+import { libraryPart } from './library.js';
 
 const RAW = [
   {
@@ -68,4 +69,4 @@ export const SONGS = RAW.map((s) => {
   return { hand: 'right', ...s, events, measures, noteCount: events.filter((e) => !e.rest).length };
 });
 
-export const songById = (id) => SONGS.find((s) => s.id === id);
+export const songById = (id) => SONGS.find((s) => s.id === id) || libraryPart(id);

@@ -104,3 +104,71 @@ export function starsFor(accuracy) {
 export function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
+
+// ---------- chords ----------
+const QUALITIES = {
+  '': [0, 4, 7],
+  m: [0, 3, 7],
+  '7': [0, 4, 7, 10],
+  m7: [0, 3, 7, 10],
+  maj7: [0, 4, 7, 11],
+  sus4: [0, 5, 7],
+  sus2: [0, 2, 7],
+  '7sus4': [0, 5, 7, 10],
+  add9: [0, 4, 7, 14],
+  '5': [0, 7],
+  dim: [0, 3, 6],
+};
+const LETTER_STEPS = { 0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 10: 6, 11: 6, 14: 1 };
+
+/** "Em7", "D/F#", "Cadd9" -> {root, quality, bass, tones:[{letter, acc, semis}]} */
+export function parseChord(sym) {
+  const m = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(sym.trim());
+  if (!m) throw new Error(`Bad chord "${sym}"`);
+  const [, letter, acc, quality, bl, bacc] = m;
+  const intervals = QUALITIES[quality];
+  if (!intervals) throw new Error(`Unknown chord type "${quality}" in ${sym}`);
+  const rootPc = (PITCH_CLASS[letter] + (acc === '#' ? 1 : acc === 'b' ? -1 : 0) + 12) % 12;
+  const li = LETTERS.indexOf(letter);
+  const tones = intervals.map((iv) => {
+    const tl = LETTERS[(li + LETTER_STEPS[iv]) % 7];
+    const target = (rootPc + iv) % 12;
+    const diff = (target - PITCH_CLASS[tl] + 12) % 12;
+    const tacc = diff === 0 ? '' : diff === 1 ? '#' : diff === 11 ? 'b' : null;
+    return { letter: tl, acc: tacc ?? '', semis: iv, pc: target, odd: tacc === null };
+  });
+  const bassPc = bl ? (PITCH_CLASS[bl] + (bacc === '#' ? 1 : bacc === 'b' ? -1 : 0) + 12) % 12 : null;
+  return { symbol: sym, rootPc, tones, bassPc };
+}
+
+/**
+ * Pick a right-hand voicing near `near` (a midi number), keeping close to the previous chord.
+ * Slash chords whose bass is a chord tone are voiced with that note at the bottom.
+ * Returns {midis, names, label}
+ */
+export function voiceChord(sym, near = 66) {
+  const c = parseChord(sym);
+  const base = 60 + c.rootPc;
+  let best = null;
+  for (let r = 0; r < c.tones.length; r++) {
+    const order = c.tones.map((t, i) => ({ ...t, abs: base + t.semis + (i < r ? 12 : 0) }));
+    order.sort((a, b) => a.abs - b.abs);
+    if (c.bassPc != null && c.tones.some((t) => t.pc === c.bassPc) && order[0].pc !== c.bassPc) continue;
+    for (const shift of [-24, -12, 0, 12]) {
+      const notes = order.map((t) => ({ ...t, abs: t.abs + shift }));
+      const lo = notes[0].abs;
+      const hi = notes[notes.length - 1].abs;
+      if (lo < 52 || hi > 81) continue;
+      const mean = notes.reduce((a, t) => a + t.abs, 0) / notes.length;
+      const dist = Math.abs(mean - near);
+      if (!best || dist < best.dist) best = { dist, notes, mean };
+    }
+  }
+  if (!best) throw new Error(`Cannot voice ${sym}`);
+  const names = best.notes.map((t) => {
+    const off = t.acc === '#' ? 1 : t.acc === 'b' ? -1 : 0;
+    const octave = Math.floor((t.abs - off) / 12) - 1;
+    return `${t.letter}${t.acc}${octave}`;
+  });
+  return { midis: best.notes.map((t) => t.abs), names, label: sym, mean: best.mean };
+}

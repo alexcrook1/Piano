@@ -2,6 +2,7 @@ import { h, stars, overlay } from '../ui.js';
 import { go } from '../router.js';
 import { getActive, recordResult } from '../store.js';
 import { SONGS, songById } from '../songs.js';
+import { LIBRARY, libraryEntry } from '../library.js';
 import { drawSongPage, pagesFor, pageOfEvent } from '../notation.js';
 import { playShell } from '../playShell.js';
 import { subscribe, held } from '../input.js';
@@ -18,6 +19,7 @@ export function songsList(root) {
       h(
         'div',
         { class: 'list' },
+        h('h3', { class: 'section' }, 'Tunes to read'),
         SONGS.map((s) => {
           const r = p.songs[s.id];
           return h(
@@ -25,6 +27,46 @@ export function songsList(root) {
             { class: 'row-card', type: 'button', onclick: () => go('song', { id: s.id }) },
             h('span', { class: 'num emoji' }, s.emoji),
             h('span', { class: 'grow' }, h('b', {}, s.title), h('small', {}, `${s.measures.length} bars · ${s.hand === 'left' ? 'left hand' : 'right hand'}`)),
+            stars(r ? r.stars : 0),
+          );
+        }),
+        h('h3', { class: 'section' }, 'Our library'),
+        LIBRARY.map((e) => {
+          const ready = e.status === 'ready';
+          const got = ready ? e.parts.filter((pt) => p.songs[`${e.id}:${pt.id}`]).length : 0;
+          return h(
+            'button',
+            { class: `row-card ${ready ? '' : 'dim'}`, type: 'button', onclick: () => go('library', { id: e.id }) },
+            h('span', { class: 'num emoji' }, ready ? '🎸' : '⏳'),
+            h('span', { class: 'grow' }, h('b', {}, e.title), h('small', {}, ready ? `${e.artist} · ${e.parts.length} part${e.parts.length > 1 ? 's' : ''}` : `${e.artist} · waiting for chords`)),
+            ready ? h('span', { class: 'muted small' }, `${got}/${e.parts.length}`) : null,
+          );
+        }),
+      ),
+    ),
+  );
+}
+
+export function library(root, { id }) {
+  const p = getActive();
+  const e = libraryEntry(id);
+  root.append(
+    h(
+      'div',
+      { class: 'screen' },
+      h('header', { class: 'bar' }, h('button', { class: 'icon-btn', type: 'button', onclick: () => go('songs') }, '←'), h('div', { class: 'title' }, e.title)),
+      h(
+        'div',
+        { class: 'list' },
+        h('div', { class: 'muted' }, `${e.artist}${e.key ? ' · ' + e.key : ''}`),
+        h('p', { class: 'note' }, e.note),
+        e.parts.map((pt) => {
+          const r = p.songs[`${e.id}:${pt.id}`];
+          return h(
+            'button',
+            { class: 'row-card', type: 'button', onclick: () => go('song', { id: `${e.id}:${pt.id}` }) },
+            h('span', { class: 'num emoji' }, '🎹'),
+            h('span', { class: 'grow' }, h('b', {}, pt.title), h('small', {}, `${pt.bars.length} bars · chords, right hand`)),
             stars(r ? r.stars : 0),
           );
         }),
@@ -132,11 +174,11 @@ export function song(root, { id }) {
     const st = starsFor(acc);
     const { improved, streak } = recordResult(p, 'songs', s.id, { stars: st, accuracy: acc });
     const idx = SONGS.indexOf(s);
-    const next = SONGS[idx + 1];
+    const next = idx >= 0 ? SONGS[idx + 1] : null;
     const o = overlay([
       h('h2', {}, st === 3 ? 'Bravo!' : st === 2 ? 'Lovely playing!' : 'You played it!'),
       stars(st),
-      h('p', {}, `${firstTry} of ${s.noteCount} notes right first time`),
+      h('p', {}, s.chords ? `${firstTry} of ${s.noteCount} chords right first time` : `${firstTry} of ${s.noteCount} notes right first time`),
       improved ? h('p', { class: 'good' }, 'New best!') : null,
       streak > 1 ? h('p', { class: 'muted' }, `🔥 ${streak} days in a row`) : null,
       h(

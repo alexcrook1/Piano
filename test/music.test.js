@@ -47,3 +47,25 @@ test('stars', () => {
   assert.equal(starsFor(0.75), 2);
   assert.equal(starsFor(0.2), 1);
 });
+
+import { voiceChord, parseChord } from '../src/music.js';
+import { LIBRARY, libraryPart } from '../src/library.js';
+
+test('chord voicing', () => {
+  assert.deepEqual(voiceChord('Em7').names.map((n) => n.slice(0, -1)).sort(), ['B', 'D', 'E', 'G']);
+  assert.deepEqual(voiceChord('Bb').names.map((n) => n.slice(0, -1)).sort(), ['Bb', 'D', 'F']);
+  assert.deepEqual(voiceChord('Gm7').names.map((n) => n.slice(0, -1)).sort(), ['Bb', 'D', 'F', 'G']);
+  assert.deepEqual(voiceChord('Cadd9').names.map((n) => n.slice(0, -1)).sort(), ['C', 'D', 'E', 'G']);
+  assert.ok(voiceChord('D/F#').names[0].startsWith('F#'), 'slash chord has its bass note lowest');
+  assert.ok(voiceChord('Am/E').names[0].startsWith('E'));
+  assert.equal(parseChord('A7sus4').tones.length, 4);
+});
+
+test('library parts build and every bar adds up', () => {
+  for (const e of LIBRARY) for (const p of e.parts) {
+    const s = libraryPart(`${e.id}:${p.id}`);
+    assert.ok(s.events.length > 0);
+    s.measures.forEach((m, i) => assert.equal(m.reduce((a, ev) => a + ev.beats, 0), 4, `${e.id}:${p.id} bar ${i + 1}`));
+    for (const ev of s.events) for (const m of ev.midis) assert.ok(m >= 48 && m <= 84);
+  }
+});

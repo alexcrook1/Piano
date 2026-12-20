@@ -3,7 +3,7 @@ import { mount, register, go } from './router.js';
 import { start, pickerScreen } from './screens/start.js';
 import { home } from './screens/home.js';
 import { lessonsList, lesson } from './screens/lessons.js';
-import { songsList, song } from './screens/songs.js';
+import { songsList, song, library } from './screens/songs.js';
 import { autoConnect, emit } from './input.js';
 import { toast } from './ui.js';
 
@@ -14,6 +14,7 @@ register('lessons', lessonsList);
 register('lesson', lesson);
 register('songs', songsList);
 register('song', song);
+register('library', library);
 register('picker', pickerScreen);
 
 // handy for testing: window.__piano.emit('on', 60)

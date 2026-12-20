@@ -1,6 +1,6 @@
 // Drawing music with VexFlow (SVG). Everything is drawn into a viewBox so it scales to its container.
 import {
-  Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, Beam, StaveConnector, Barline,
+  Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, Beam, StaveConnector, Barline, Annotation,
 } from 'vexflow';
 import { vexKey } from './music.js';
 
@@ -83,7 +83,8 @@ export function pagesFor(song, perPage) {
 export function drawSongPage(container, song, { page, perPage, current, wrong = false }) {
   const clef = song.hand === 'left' ? 'bass' : 'treble';
   const W = perPage >= 4 ? 700 : perPage === 3 ? 580 : 420;
-  const H = 150;
+  const lift = song.chords ? 26 : 0; // headroom for chord symbols
+  const H = 150 + lift;
   const ctx = makeContext(container, W, H);
   const pages = pagesFor(song, perPage);
   const measures = pages[page] || [];
@@ -98,7 +99,7 @@ export function drawSongPage(container, song, { page, perPage, current, wrong = 
   measures.forEach((m, i) => {
     const absMeasure = page * perPage + i;
     const width = mw + (i === 0 ? clefW : 0);
-    const stave = new Stave(x, 0, width);
+    const stave = new Stave(x, lift, width);
     if (i === 0) {
       stave.addClef(clef);
       if (firstPage) stave.addTimeSignature('4/4');
@@ -117,6 +118,10 @@ export function drawSongPage(container, song, { page, perPage, current, wrong = 
       } else {
         sn = new StaveNote({ keys: ev.notes.map(vexKey), duration: dur, clef, auto_stem: true });
         ev.notes.forEach((n, k) => n.acc && sn.addModifier(new Accidental(n.acc), k));
+      }
+      if (ev.label) {
+        const ann = new Annotation(ev.label).setFont('Arial', 15, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
+        sn.addModifier(ann, 0);
       }
       if (ev.dotted) Dot.buildAndAttach([sn], { all: true });
       style(sn, colour);
