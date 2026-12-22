@@ -2,7 +2,6 @@ import { h, stars, overlay } from '../ui.js';
 import { go } from '../router.js';
 import { getActive, recordResult } from '../store.js';
 import { SONGS, songById } from '../songs.js';
-import { LIBRARY, libraryEntry } from '../library.js';
 import { listPieces } from '../imports.js';
 import { drawSongPage, pagesFor, pageOfEvent } from '../notation.js';
 import { playShell } from '../playShell.js';
@@ -41,46 +40,6 @@ export function songsList(root) {
             stars(r ? r.stars : 0),
           );
         }),
-        h('h3', { class: 'section' }, 'Our library'),
-        LIBRARY.map((e) => {
-          const ready = e.status === 'ready';
-          const got = ready ? e.parts.filter((pt) => p.songs[`${e.id}:${pt.id}`]).length : 0;
-          return h(
-            'button',
-            { class: `row-card ${ready ? '' : 'dim'}`, type: 'button', onclick: () => go('library', { id: e.id }) },
-            h('span', { class: 'num emoji' }, ready ? '🎸' : '⏳'),
-            h('span', { class: 'grow' }, h('b', {}, e.title), h('small', {}, ready ? `${e.artist} · ${e.parts.length} part${e.parts.length > 1 ? 's' : ''}` : `${e.artist} · waiting for chords`)),
-            ready ? h('span', { class: 'muted small' }, `${got}/${e.parts.length}`) : null,
-          );
-        }),
-      ),
-    ),
-  );
-}
-
-export function library(root, { id }) {
-  const p = getActive();
-  const e = libraryEntry(id);
-  root.append(
-    h(
-      'div',
-      { class: 'screen' },
-      h('header', { class: 'bar' }, h('button', { class: 'icon-btn', type: 'button', onclick: () => go('songs') }, '←'), h('div', { class: 'title' }, e.title)),
-      h(
-        'div',
-        { class: 'list' },
-        h('div', { class: 'muted' }, `${e.artist}${e.key ? ' · ' + e.key : ''}`),
-        h('p', { class: 'note' }, e.note),
-        e.parts.map((pt) => {
-          const r = p.songs[`${e.id}:${pt.id}`];
-          return h(
-            'button',
-            { class: 'row-card', type: 'button', onclick: () => go('song', { id: `${e.id}:${pt.id}` }) },
-            h('span', { class: 'num emoji' }, '🎹'),
-            h('span', { class: 'grow' }, h('b', {}, pt.title), h('small', {}, `${pt.bars.length} bars · chords, right hand`)),
-            stars(r ? r.stars : 0),
-          );
-        }),
       ),
     ),
   );
@@ -106,11 +65,12 @@ export function song(root, { id }) {
   };
   setListenLabel(false);
   const restartBtn = h('button', { class: 'chip', type: 'button', title: 'Start again' }, '↺');
+  const fallBtn = h('button', { class: 'chip wide', type: 'button', title: 'Falling notes', onclick: () => go('fall', { id: s.id }) }, '⬇', h('span', { class: 'long' }, ' Falling'));
   const shell = playShell(holder, {
     title: s.title,
     profile: p,
     onBack: () => go('songs'),
-    extras: [listenBtn, restartBtn],
+    extras: [listenBtn, restartBtn, fallBtn],
     hint: p.settings.hint,
     persistHint: true,
     onHint: () => setTarget(),

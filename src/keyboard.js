@@ -38,6 +38,8 @@ export function createKeyboard(container, { onDown, onUp, showNames = true } = {
   let offset = 0; // px
   let centerKey = whiteIndex.get(60) + 0.5; // centre of the window, in white-key units (starts at middle C)
   let manualUntil = 0;
+  let minVisible = 0; // set by fit(): never show fewer white keys than this
+  let animate = true;
   let names = showNames;
   const pointers = new Map(); // pointerId -> midi
   let targets = [];
@@ -47,7 +49,7 @@ export function createKeyboard(container, { onDown, onUp, showNames = true } = {
     strip.innerHTML = '';
     keys.clear();
     const width = container.clientWidth || 360;
-    const vis = visibleWhiteKeys(width);
+    const vis = Math.min(TOTAL_WHITE, Math.max(visibleWhiteKeys(width), minVisible));
     kw = width / vis;
     strip.style.width = `${kw * TOTAL_WHITE}px`;
     container.classList.toggle('kb-full', vis === TOTAL_WHITE);
@@ -91,7 +93,7 @@ export function createKeyboard(container, { onDown, onUp, showNames = true } = {
   function applyOffset(px, instant) {
     offset = Math.min(maxOffset(), Math.max(0, px));
     centerKey = (offset + (container.clientWidth || 360) / 2) / kw;
-    strip.style.transition = instant ? 'none' : 'transform .35s ease';
+    strip.style.transition = instant || !animate ? 'none' : 'transform .35s ease';
     strip.style.transform = `translateX(${-offset}px)`;
     left.style.visibility = offset > 1 ? 'visible' : 'hidden';
     right.style.visibility = offset < maxOffset() - 1 ? 'visible' : 'hidden';
@@ -203,6 +205,23 @@ export function createKeyboard(container, { onDown, onUp, showNames = true } = {
         centerKey = mid / kw; // remembered, so a re-layout keeps it in view
         applyCenter(false);
       }
+    },
+    /** make sure the lowest and highest notes of a piece are both on show, centred */
+    fit(lo, hi) {
+      const wl = whiteIndex.get(isBlack(lo) ? lo - 1 : lo);
+      const wh = whiteIndex.get(isBlack(hi) ? Math.min(HIGHEST, hi + 1) : hi);
+      minVisible = wh - wl + 3;
+      centerKey = (wl + wh + 1) / 2;
+      build();
+    },
+    setAnimate(on) {
+      animate = on;
+    },
+    /** where a key is, in pixels across the keyboard (for drawing falling notes above it) */
+    geometry(m) {
+      const bw = kw * 0.62;
+      if (isBlack(m)) return { x: (whiteIndex.get(m - 1) + 1) * kw - bw / 2 - offset, w: bw, black: true };
+      return { x: whiteIndex.get(m) * kw - offset, w: kw, black: false };
     },
     destroy() {
       ro.disconnect();

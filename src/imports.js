@@ -63,6 +63,7 @@ export function importedPart(id) {
     events,
     measures,
     noteCount: events.filter((e) => !e.rest).length,
+    startBar: part.startBar || 0,
     imported: true,
   };
   cache.set(id, s);

@@ -3,8 +3,9 @@ import { mount, register, go } from './router.js';
 import { start, pickerScreen } from './screens/start.js';
 import { home } from './screens/home.js';
 import { lessonsList, lesson } from './screens/lessons.js';
-import { songsList, song, library } from './screens/songs.js';
+import { songsList, song } from './screens/songs.js';
 import { importScreen, piece } from './screens/import.js';
+import { fall } from './screens/fall.js';
 import { autoConnect, emit } from './input.js';
 import { toast } from './ui.js';
 
@@ -15,10 +16,10 @@ register('lessons', lessonsList);
 register('lesson', lesson);
 register('songs', songsList);
 register('song', song);
-register('library', library);
 register('picker', pickerScreen);
 register('import', importScreen);
 register('piece', piece);
+register('fall', fall);
 
 // handy for testing: window.__piano.emit('on', 60)
 window.__piano = { emit: (t, m, v = 90) => emit(t, m, v, 'midi'), go };

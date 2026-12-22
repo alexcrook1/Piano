@@ -28,7 +28,7 @@ function pieces(len) {
 const largest = (len) => SIZES.find(([b]) => b <= len + 1e-9);
 
 /**
- * notes: [{start, dur, midi, name?}] in beats. Returns {text, bars, noteCount, dropped}.
+ * notes: [{start, dur, midi, name?}] in beats. Returns {text, bars, noteCount, dropped, startBar} (startBar = the bar of the original where this part begins).
  * Everything is snapped to sixteenth notes. Long notes are cut at the bar line and chords are thinned to five notes.
  */
 export function buildPart(notes, { beatsPerBar = 4, flats = false } = {}) {
@@ -49,7 +49,7 @@ export function buildPart(notes, { beatsPerBar = 4, flats = false } = {}) {
     g.tones.set(n.midi, name);
   }
   const events = [...byStart.values()].sort((a, b) => a.start - b.start);
-  if (!events.length) return { text: '', bars: 0, noteCount: 0, dropped };
+  if (!events.length) return { text: '', bars: 0, noteCount: 0, dropped, startBar: 0 };
 
   events.forEach((e, i) => {
     const gap = i + 1 < events.length ? events[i + 1].start - e.start : e.dur;
@@ -90,7 +90,7 @@ export function buildPart(notes, { beatsPerBar = 4, flats = false } = {}) {
   const noteCount = events.length;
   const text = bars.map((t) => t.join(' ')).join(' |\n');
   parseSong(text, bpb); // throws if a bar does not add up
-  return { text, bars: bars.length, noteCount, dropped };
+  return { text, bars: bars.length, noteCount, dropped, startBar: firstBar };
 }
 
 /**

@@ -80,6 +80,7 @@ export function importScreen(root) {
             text: r.c.built.text,
             bars: r.c.built.bars,
             noteCount: r.c.built.noteCount,
+            startBar: r.c.built.startBar,
           })),
         });
         toast('Saved. Have a go!');
@@ -112,6 +113,13 @@ export function piece(root, { id }) {
       h(
         'div',
         { class: 'list' },
+        it.parts.length > 1
+          ? h(
+              'button',
+              { class: 'btn primary big', type: 'button', onclick: () => go('fall', { id: `imp:${it.id}:both` }) },
+              '⬇ Both hands: falling notes',
+            )
+          : null,
         it.parts.map((pt) => {
           const r = p.songs[`imp:${it.id}:${pt.id}`];
           return h(
