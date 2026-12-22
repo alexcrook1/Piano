@@ -196,3 +196,7 @@ label.btn { display: block; text-align: center; cursor: pointer; }
 .len-fill.done { background: #22c55e; }
 .len-fill.short { background: #f59e0b; }
 @media (max-height: 460px) { .noteinfo { padding: 4px 12px; min-height: 48px; } .len-bar { height: 16px; } .noteinfo .len-text, .noteinfo .chord-text { font-size: .95rem; } }
+.speed { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
+.speed-l { font-size: .9rem; color: var(--muted); margin-right: 2px; }
+.speed .chip { min-width: 52px; }
+@media (max-width: 560px) { .noteinfo .speed { margin-left: 0; width: 100%; } }

@@ -92,3 +92,22 @@ export function playShell(root, { title, profile, onBack, extras = [], onHint, h
     },
   };
 }
+
+/** 100% / 75% / 50% chips, remembered in the profile. onChange(speed) gets 1, 0.75 or 0.5. */
+export const SPEEDS = [1, 0.75, 0.5];
+export const songSpeed = (profile) => (SPEEDS.includes(profile.settings.songSpeed) ? profile.settings.songSpeed : 1);
+export function speedChips(profile, onChange) {
+  const chips = SPEEDS.map((v) =>
+    h('button', {
+      class: 'chip', type: 'button', 'aria-label': `Speed ${v * 100} percent`,
+      onclick: () => {
+        updateSettings(profile, { songSpeed: v });
+        paint();
+        onChange(v);
+      },
+    }, `${v * 100}%`),
+  );
+  const paint = () => chips.forEach((c, i) => c.classList.toggle('on', SPEEDS[i] === songSpeed(profile)));
+  paint();
+  return h('div', { class: 'speed' }, h('span', { class: 'speed-l' }, '🐢 Speed'), ...chips);
+}

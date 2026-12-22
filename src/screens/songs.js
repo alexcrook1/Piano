@@ -4,7 +4,7 @@ import { getActive, recordResult } from '../store.js';
 import { SONGS, songById } from '../songs.js';
 import { listPieces } from '../imports.js';
 import { drawSongPage, pagesFor, pageOfEvent } from '../notation.js';
-import { playShell } from '../playShell.js';
+import { playShell, speedChips, songSpeed } from '../playShell.js';
 import { subscribe, held } from '../input.js';
 import { blip, noteOn, noteOff } from '../audio.js';
 import { starsFor, nameChord, lengthName, beatsWord } from '../music.js';
@@ -78,12 +78,13 @@ export function song(root, { id }) {
   });
 
   // ---- how long to hold, and what the chord is called ----
-  const beatMs = 60000 / Math.min(100, Math.max(50, s.bpm || 90));
+  const baseBpm = Math.min(100, Math.max(50, s.bpm || 90));
+  const beatMs = () => 60000 / (baseBpm * songSpeed(p));
   const lenText = h('div', { class: 'len-text' });
   const lenFill = h('div', { class: 'len-fill' });
   const lenBar = h('div', { class: 'len-bar' }, lenFill);
   const chordText = h('div', { class: 'chord-text' });
-  shell.info.append(h('div', { class: 'len-col' }, lenText, lenBar), chordText);
+  shell.info.append(h('div', { class: 'len-col' }, lenText, lenBar), chordText, speedChips(p, () => {}));
   let hold = null; // the note being held right now: {ev, start, timer}
   let msgTimer = 0;
 
@@ -127,16 +128,16 @@ export function song(root, { id }) {
     if (ev.rest) return;
     setBar(ev);
     lenText.replaceChildren(h('b', {}, 'Hold…'), ` for ${beatsWord(ev.beats)}`);
-    fillOver(ev.beats * beatMs);
+    fillOver(ev.beats * beatMs());
     hold = { ev, start: performance.now(), timer: setTimeout(() => {
       lenFill.classList.add('done');
       lenText.replaceChildren(h('b', {}, '✓ That is long enough'), ' – let go');
-    }, ev.beats * beatMs * 0.92) };
+    }, ev.beats * beatMs() * 0.92) };
   }
   function released() {
     if (!hold) return;
     const { ev, start } = hold;
-    const el = (performance.now() - start) / beatMs;
+    const el = (performance.now() - start) / beatMs();
     stopHold();
     if (finished) return;
     const short = el < ev.beats * 0.7;
@@ -264,7 +265,7 @@ export function song(root, { id }) {
   }
   listenBtn.addEventListener('click', () => {
     if (listening) return stopListen();
-    const playMs = 60000 / s.bpm;
+    const playMs = 60000 / ((s.bpm || 100) * songSpeed(p));
     stopHold();
     listening = { timer: 0, on: [] };
     setListenLabel(true);

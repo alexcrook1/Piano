@@ -6,6 +6,7 @@ import { lessonsList, lesson } from './screens/lessons.js';
 import { songsList, song } from './screens/songs.js';
 import { importScreen, piece } from './screens/import.js';
 import { fall } from './screens/fall.js';
+import { grand } from './screens/grand.js';
 import { autoConnect, emit } from './input.js';
 import { toast } from './ui.js';
 
@@ -20,6 +21,7 @@ register('picker', pickerScreen);
 register('import', importScreen);
 register('piece', piece);
 register('fall', fall);
+register('grand', grand);
 
 // handy for testing: window.__piano.emit('on', 60)
 window.__piano = { emit: (t, m, v = 90) => emit(t, m, v, 'midi'), go };

@@ -27,6 +27,10 @@ A home-built piano learning web app (PWA) for one family: reading lessons and so
 - Under each note the stave shows what to count (`countLabel`: 1, 1 2, 1 2 3 4, ½). Chords are named above the stave by `nameChord` in `src/music.js` (also used for the "C major chord" text in the strip under the stave).
 - The strip (`playShell` option `info`) shows the note length name and a bar of beats; after a correct press the bar fills over the note's length at the song's tempo (capped 50 to 100 bpm), then says "Lovely length" or "A little short" on release (under 70% of the length). It is advice only and never affects stars.
 
+## Grand stave (`src/screens/grand.js`)
+- Reached from the piece screen ("Both hands: grand stave", route `grand`, id `imp:<piece>:both`). `grandModelById` in `src/timeline.js` lays both hands out bar by bar (right = treble, left = bass, lined up by `startBar`) and groups notes that start together. `drawGrandPage` in `src/notation.js` draws treble over bass with a brace; both hands' notes are formatted together so they line up.
+- You play each moment (both hands) at your own pace, with Listen. Speed chips (100/75/50%, `speedChips` in `src/playShell.js`, saved as `settings.songSpeed`) set the tempo of Listen and of the hold bar, here and on the one-hand screen. `__piano.grand` = {model, state()} while open.
+
 ## Falling notes
 - `src/timeline.js` turns a song, or all parts of an imported piece (`imp:<piece>:both`, lined up by each part's `startBar`), into timed notes in beats. `src/screens/fall.js` draws them falling onto the on-screen keyboard (canvas, positions from `kb.geometry`). Modes: In time (graded perfect/good/early/late/missed within 0.09/0.18/0.32 s), Wait (stalls on the next note or chord), Watch (plays it for you); speed 50/75/100%. Reached from the song screen (the Falling button) and the piece screen (Both hands).
 - Test hook: `__piano.fall` = {notes, tl, pos(), state(), start()} while that screen is open.

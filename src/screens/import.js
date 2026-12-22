@@ -120,6 +120,13 @@ export function piece(root, { id }) {
               '⬇ Both hands: falling notes',
             )
           : null,
+        it.parts.length > 1
+          ? h(
+              'button',
+              { class: 'btn primary big', type: 'button', onclick: () => go('grand', { id: `imp:${it.id}:both` }) },
+              '🎼 Both hands: grand stave',
+            )
+          : null,
         it.parts.map((pt) => {
           const r = p.songs[`imp:${it.id}:${pt.id}`];
           return h(
