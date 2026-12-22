@@ -59,3 +59,21 @@ test('chord voicing', () => {
   assert.ok(voiceChord('Am/E').names[0].startsWith('E'));
   assert.equal(parseChord('A7sus4').tones.length, 4);
 });
+
+test('nameChord names common chords and inversions', async () => {
+  const { nameChord } = await import('../src/music.js');
+  const n = (s) => nameChord(s.split(' ').map((x) => parseNote(x).midi), s.split(' ').map(parseNote));
+  assert.equal(n('C4 E4 G4').symbol, 'C');
+  assert.equal(n('C4 E4 G4').full, 'C major');
+  assert.equal(n('E4 G4 C5').symbol, 'C/E');
+  assert.equal(n('A3 C4 E4').symbol, 'Am');
+  assert.equal(n('A3 C4 E4').full, 'A minor');
+  assert.equal(n('C4 Eb4 G4').symbol, 'Cm');
+  assert.equal(n('G3 B3 D4 F4').symbol, 'G7');
+  assert.equal(n('Bb3 D4 F4').symbol, 'Bb');
+  assert.equal(n('C4 E4 G4 B4').symbol, 'Cmaj7');
+  assert.equal(n('C4 G4').symbol, 'C5');
+  assert.equal(n('F#3 A3 C#4').symbol, 'F#m');
+  assert.equal(n('C4 D4'), null);
+  assert.equal(nameChord([60]), null);
+});

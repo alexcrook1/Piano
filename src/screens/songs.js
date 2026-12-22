@@ -7,7 +7,7 @@ import { drawSongPage, pagesFor, pageOfEvent } from '../notation.js';
 import { playShell } from '../playShell.js';
 import { subscribe, held } from '../input.js';
 import { blip, noteOn, noteOff } from '../audio.js';
-import { starsFor } from '../music.js';
+import { starsFor, nameChord, lengthName, beatsWord } from '../music.js';
 
 export function songsList(root) {
   const p = getActive();
@@ -73,8 +73,79 @@ export function song(root, { id }) {
     extras: [listenBtn, restartBtn, fallBtn],
     hint: p.settings.hint,
     persistHint: true,
+    info: true,
     onHint: () => setTarget(),
   });
+
+  // ---- how long to hold, and what the chord is called ----
+  const beatMs = 60000 / Math.min(100, Math.max(50, s.bpm || 90));
+  const lenText = h('div', { class: 'len-text' });
+  const lenFill = h('div', { class: 'len-fill' });
+  const lenBar = h('div', { class: 'len-bar' }, lenFill);
+  const chordText = h('div', { class: 'chord-text' });
+  shell.info.append(h('div', { class: 'len-col' }, lenText, lenBar), chordText);
+  let hold = null; // the note being held right now: {ev, start, timer}
+  let msgTimer = 0;
+
+  function setBar(ev) {
+    const n = Math.ceil(ev.beats - 1e-9);
+    lenBar.style.setProperty('--beats', ev.beats);
+    lenBar.replaceChildren(lenFill, ...Array.from({ length: n }, (_, i) => h('i', { style: `left:${(i / ev.beats) * 100}%` })));
+    lenFill.style.transition = 'none';
+    lenFill.style.width = '0%';
+    lenFill.className = 'len-fill';
+  }
+  function fillOver(ms) {
+    void lenFill.offsetWidth; // let the empty bar paint, then grow it
+    lenFill.style.transition = `width ${ms}ms linear`;
+    lenFill.style.width = '100%';
+  }
+  function showInfo(idx = current) {
+    clearTimeout(msgTimer);
+    const ev = s.events[idx];
+    shell.info.classList.toggle('hide', !ev || finished);
+    if (!ev) return;
+    setBar(ev);
+    lenText.replaceChildren(h('b', {}, lengthName(ev)), ` · hold for ${beatsWord(ev.beats)}`);
+    const c = !ev.rest && ev.midis.length > 1 ? nameChord(ev.midis, ev.notes) : null;
+    chordText.replaceChildren(
+      ...(ev.midis && ev.midis.length > 1
+        ? c
+          ? [h('b', {}, c.full), c.inversion ? ` chord, with ${c.bass} at the bottom` : ' chord']
+          : [h('b', {}, `${ev.midis.length} notes together`)]
+        : []),
+    );
+    chordText.classList.toggle('hide', !chordText.childNodes.length);
+  }
+  function stopHold() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    hold = null;
+  }
+  function startHold(ev) {
+    stopHold();
+    if (ev.rest) return;
+    setBar(ev);
+    lenText.replaceChildren(h('b', {}, 'Hold…'), ` for ${beatsWord(ev.beats)}`);
+    fillOver(ev.beats * beatMs);
+    hold = { ev, start: performance.now(), timer: setTimeout(() => {
+      lenFill.classList.add('done');
+      lenText.replaceChildren(h('b', {}, '✓ That is long enough'), ' – let go');
+    }, ev.beats * beatMs * 0.92) };
+  }
+  function released() {
+    if (!hold) return;
+    const { ev, start } = hold;
+    const el = (performance.now() - start) / beatMs;
+    stopHold();
+    if (finished) return;
+    const short = el < ev.beats * 0.7;
+    lenFill.style.transition = 'none';
+    lenFill.style.width = `${Math.min(100, (el / ev.beats) * 100)}%`;
+    lenFill.classList.add(short ? 'short' : 'done');
+    lenText.replaceChildren(h('b', {}, short ? 'A little short' : 'Lovely length'), short ? ` – next time hold for ${beatsWord(ev.beats)}` : ' ✓');
+    msgTimer = setTimeout(() => !finished && !listening && showInfo(), 1300);
+  }
 
   const skipRests = () => {
     while (current < s.events.length && s.events[current].rest) current++;
@@ -98,10 +169,12 @@ export function song(root, { id }) {
   function refresh() {
     draw();
     setTarget();
+    if (!hold && !listening) showInfo();
     shell.setProgress(current / s.events.length);
   }
 
   function advance() {
+    const played = s.events[current];
     if (!failedThis) firstTry++;
     failedThis = false;
     failedCount = 0;
@@ -109,10 +182,15 @@ export function song(root, { id }) {
     skipRests();
     if (current >= s.events.length) return finish();
     refresh();
+    startHold(played);
   }
 
   const unsub = subscribe((ev) => {
-    if (ev.type !== 'on' || finished || listening) return;
+    if (ev.type === 'off') {
+      if (hold && hold.ev.midis.includes(ev.midi) && !hold.ev.midis.some((m) => held.has(m))) released();
+      return;
+    }
+    if (finished || listening) return;
     const target = s.events[current];
     if (!target) return;
     if (target.midis.includes(ev.midi)) {
@@ -138,6 +216,8 @@ export function song(root, { id }) {
 
   function finish() {
     finished = true;
+    stopHold();
+    shell.info.classList.add('hide');
     shell.setProgress(1);
     shell.kb.setTarget([]);
     draw(s.events.length);
@@ -164,6 +244,7 @@ export function song(root, { id }) {
 
   restartBtn.addEventListener('click', () => {
     stopListen();
+    stopHold();
     current = 0;
     firstTry = 0;
     failedThis = false;
@@ -183,7 +264,8 @@ export function song(root, { id }) {
   }
   listenBtn.addEventListener('click', () => {
     if (listening) return stopListen();
-    const beatMs = 60000 / s.bpm;
+    const playMs = 60000 / s.bpm;
+    stopHold();
     listening = { timer: 0, on: [] };
     setListenLabel(true);
     shell.kb.setTarget([]);
@@ -194,13 +276,15 @@ export function song(root, { id }) {
       if (i >= s.events.length) return stopListen();
       const ev = s.events[i];
       draw(i);
+      showInfo(i);
+      if (!ev.rest) fillOver(ev.beats * playMs);
       if (!ev.rest) {
         ev.midis.forEach((m) => noteOn(m, 80));
         listening.on = [...ev.midis];
         shell.kb.focus(ev.midis);
       }
       i++;
-      listening.timer = setTimeout(step, ev.beats * beatMs * 0.97);
+      listening.timer = setTimeout(step, ev.beats * playMs * 0.97);
     };
     step();
   });
@@ -214,6 +298,8 @@ export function song(root, { id }) {
     unsub();
     ro.disconnect();
     stopListen();
+    stopHold();
+    clearTimeout(msgTimer);
     shell.destroy();
     document.querySelectorAll('.overlay').forEach((o) => o.remove());
   };

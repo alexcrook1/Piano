@@ -180,3 +180,19 @@ label.btn { display: block; text-align: center; cursor: pointer; }
 .fall-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
 .play.fall .kb { flex-basis: clamp(96px, 24dvh, 190px); }
 @media (max-height: 500px) { .fall-legend { display: none; } }
+
+/* note length guide + chord name (one-hand song screen) */
+.noteinfo { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 16px; background: #15123a; border-top: 1px solid #ffffff14; min-height: 64px; }
+.noteinfo.hide { visibility: hidden; }
+.noteinfo .len-col { display: flex; flex-direction: column; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.noteinfo .len-text { font-size: 1.05rem; }
+.noteinfo .len-text b { color: #fff; }
+.noteinfo .chord-text { font-size: 1.05rem; color: var(--gold); flex: 0 1 auto; }
+.noteinfo .chord-text.hide { display: none; }
+.len-bar { position: relative; height: 22px; width: min(100%, calc(var(--beats, 1) * 64px)); min-width: 28px; border-radius: 8px; background: #ffffff14; overflow: hidden; border: 1px solid #ffffff30; }
+.len-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff55; z-index: 2; }
+.len-bar i:first-of-type { display: none; }
+.len-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); z-index: 1; }
+.len-fill.done { background: #22c55e; }
+.len-fill.short { background: #f59e0b; }
+@media (max-height: 460px) { .noteinfo { padding: 4px 12px; min-height: 48px; } .len-bar { height: 16px; } .noteinfo .len-text, .noteinfo .chord-text { font-size: .95rem; } }

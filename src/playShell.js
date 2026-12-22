@@ -5,12 +5,13 @@ import { subscribe, emit } from './input.js';
 import { noteOn, noteOff } from './audio.js';
 import { updateSettings } from './store.js';
 
-export function playShell(root, { title, profile, onBack, extras = [], onHint, hint = true, persistHint = false }) {
+export function playShell(root, { title, profile, onBack, extras = [], onHint, hint = true, persistHint = false, info = false }) {
   let hintOn = hint;
   const progress = h('div', { class: 'bar-fill' });
   const staff = h('div', { class: 'staff' });
   const feedback = h('div', { class: 'feedback' });
   const kbEl = h('div', { class: 'kb' });
+  const infoEl = info ? h('div', { class: 'noteinfo' }) : null;
   const pill = midiPill();
 
   const namesBtn = h('button', { class: 'chip', type: 'button', title: 'Show note names on keys' }, 'Aa');
@@ -37,6 +38,7 @@ export function playShell(root, { title, profile, onBack, extras = [], onHint, h
     header,
     h('div', { class: 'bar-track' }, progress),
     h('main', { class: 'stage' }, h('div', { class: 'staff-card' }, staff, feedback)),
+    infoEl,
     kbEl,
   );
   root.append(el);
@@ -74,6 +76,7 @@ export function playShell(root, { title, profile, onBack, extras = [], onHint, h
     el,
     hint: () => hintOn,
     staff,
+    info: infoEl,
     kb,
     feedback,
     setProgress: (f) => (progress.style.width = `${Math.round(Math.max(0, Math.min(1, f)) * 100)}%`),

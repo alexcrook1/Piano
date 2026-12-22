@@ -23,6 +23,10 @@ A home-built piano learning web app (PWA) for one family: reading lessons and so
 - Built-in songs are only traditional or public domain nursery rhymes and children's tunes (`src/songs.js`). Alex's own music comes in through the importer (above). The chord-progression library (Wish You Were Here, Telegraph Road, Another Love, the cure, Bargain Booze, Winter Song, Into My Arms, Kids) was removed on 2026-12-22 at his request; it is in git history (commit 33392b8, `src/library.js`). `voiceChord` and `parseChord` in `src/music.js` stay for the planned chord requests.
 - Never copy lyrics or full arrangements of modern songs into the repo.
 
+## One-hand song screen (`src/screens/songs.js`)
+- Under each note the stave shows what to count (`countLabel`: 1, 1 2, 1 2 3 4, ½). Chords are named above the stave by `nameChord` in `src/music.js` (also used for the "C major chord" text in the strip under the stave).
+- The strip (`playShell` option `info`) shows the note length name and a bar of beats; after a correct press the bar fills over the note's length at the song's tempo (capped 50 to 100 bpm), then says "Lovely length" or "A little short" on release (under 70% of the length). It is advice only and never affects stars.
+
 ## Falling notes
 - `src/timeline.js` turns a song, or all parts of an imported piece (`imp:<piece>:both`, lined up by each part's `startBar`), into timed notes in beats. `src/screens/fall.js` draws them falling onto the on-screen keyboard (canvas, positions from `kb.geometry`). Modes: In time (graded perfect/good/early/late/missed within 0.09/0.18/0.32 s), Wait (stalls on the next note or chord), Watch (plays it for you); speed 50/75/100%. Reached from the song screen (the Falling button) and the piece screen (Both hands).
 - Test hook: `__piano.fall` = {notes, tl, pos(), state(), start()} while that screen is open.

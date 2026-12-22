@@ -2,7 +2,7 @@
 import {
   Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, Beam, StaveConnector, Barline, Annotation,
 } from 'vexflow';
-import { vexKey } from './music.js';
+import { vexKey, nameChord, countLabel } from './music.js';
 
 const INK = '#1f1b3a';
 const OK = '#16a34a';
@@ -80,12 +80,13 @@ export function pagesFor(song, perPage) {
  * current: index of the event the player must play now (events before it are shown as done)
  * wrong: true if the player just hit a wrong key
  */
-export function drawSongPage(container, song, { page, perPage, current, wrong = false }) {
+export function drawSongPage(container, song, { page, perPage, current, wrong = false, counts = true }) {
   const clef = song.hand === 'left' ? 'bass' : 'treble';
   const bpb = song.beatsPerBar || 4;
   const W = perPage >= 4 ? 700 : perPage === 3 ? 580 : 420;
-  const lift = song.chords ? 26 : 0; // headroom for chord symbols
-  const H = 150 + lift;
+  const nameOfEvent = (ev) => ev.label || (!ev.rest && ev.notes.length > 1 ? (nameChord(ev.midis, ev.notes) || {}).symbol : null);
+  const lift = song.events.some((e) => nameOfEvent(e)) ? 26 : 0; // headroom for chord names
+  const H = 150 + lift + 16; // and for the beat counts under the notes
   const ctx = makeContext(container, W, H);
   const pages = pagesFor(song, perPage);
   const measures = pages[page] || [];
@@ -126,9 +127,14 @@ export function drawSongPage(container, song, { page, perPage, current, wrong = 
           seen[pos] = n.acc;
         });
       }
-      if (ev.label) {
-        const ann = new Annotation(ev.label).setFont('Arial', 15, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
+      const chordName = nameOfEvent(ev);
+      if (chordName) {
+        const ann = new Annotation(chordName).setFont('Arial', 15, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
         sn.addModifier(ann, 0);
+      }
+      if (!ev.rest && counts) {
+        const cnt = new Annotation(countLabel(ev.beats)).setFont('Arial', 12, 'normal').setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
+        sn.addModifier(cnt, 0);
       }
       if (ev.dotted) Dot.buildAndAttach([sn], { all: true });
       style(sn, colour);

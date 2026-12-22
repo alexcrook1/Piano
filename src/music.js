@@ -178,3 +178,88 @@ export function voiceChord(sym, near = 66) {
   });
   return { midis: best.notes.map((t) => t.abs), names, label: sym, mean: best.mean };
 }
+
+// ---------- naming chords ----------
+const CHORD_SHAPES = [
+  ['', 'major', [0, 4, 7]],
+  ['m', 'minor', [0, 3, 7]],
+  ['dim', 'diminished', [0, 3, 6]],
+  ['aug', 'augmented', [0, 4, 8]],
+  ['sus4', 'suspended 4th', [0, 5, 7]],
+  ['sus2', 'suspended 2nd', [0, 2, 7]],
+  ['7', 'dominant 7th', [0, 4, 7, 10]],
+  ['maj7', 'major 7th', [0, 4, 7, 11]],
+  ['m7', 'minor 7th', [0, 3, 7, 10]],
+  ['m7b5', 'half-diminished 7th', [0, 3, 6, 10]],
+  ['dim7', 'diminished 7th', [0, 3, 6, 9]],
+  ['6', 'major 6th', [0, 4, 7, 9]],
+  ['m6', 'minor 6th', [0, 3, 7, 9]],
+  ['add9', 'add 9', [0, 2, 4, 7]],
+  ['madd9', 'minor add 9', [0, 2, 3, 7]],
+  ['5', 'power chord', [0, 7]],
+];
+
+/**
+ * Name the chord made by some notes played together, or null if it is not a chord we know.
+ * midis: the notes. spelled: optional [{letter, acc, midi}] so a Bb is called Bb and not A#.
+ * Returns {symbol:'Am', full:'A minor', root:'A', bass:'A', inversion:false}.
+ */
+export function nameChord(midis, spelled = []) {
+  if (!midis || midis.length < 2) return null;
+  const sorted = [...midis].sort((a, b) => a - b);
+  const pcs = [...new Set(sorted.map((m) => ((m % 12) + 12) % 12))];
+  if (pcs.length < 2) return null;
+  const nameOf = (pc) => {
+    const s = spelled.find((n) => ((n.midi % 12) + 12) % 12 === pc);
+    return s ? `${s.letter}${s.acc || ''}` : FLAT_NAMES[pc].replace('Gb', 'F#');
+  };
+  const bassPc = pcs.length && ((sorted[0] % 12) + 12) % 12;
+  const roots = [bassPc, ...pcs.filter((p) => p !== bassPc)];
+  for (const root of roots) {
+    const set = new Set(pcs.map((p) => (p - root + 12) % 12));
+    for (const [suffix, full, shape] of CHORD_SHAPES) {
+      if (shape.length !== set.size || !shape.every((i) => set.has(i))) continue;
+      const rootName = nameOf(root);
+      const bassName = nameOf(bassPc);
+      const inversion = root !== bassPc;
+      const symbol = suffix === '5' ? `${rootName}5` : `${rootName}${suffix}`;
+      return {
+        symbol: inversion ? `${symbol}/${bassName}` : symbol,
+        full: suffix === '5' ? `${rootName} power chord` : `${rootName} ${full}`,
+        root: rootName,
+        bass: bassName,
+        inversion,
+      };
+    }
+  }
+  return null;
+}
+
+// ---------- how long notes last ----------
+const LENGTH_NAMES = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': 'sixteenth' };
+
+/** "Half note", "Dotted quarter rest" ... */
+export function lengthName(ev) {
+  const base = `${ev.dotted ? 'Dotted ' : ''}${LENGTH_NAMES[ev.dur]} ${ev.rest ? 'rest' : 'note'}`;
+  return base[0].toUpperCase() + base.slice(1);
+}
+
+/** 2 -> "2 beats", 1 -> "1 beat", 0.5 -> "half a beat", 1.5 -> "1½ beats" */
+export function beatsWord(b) {
+  if (b === 1) return '1 beat';
+  if (b === 0.5) return 'half a beat';
+  if (b === 0.25) return 'a quarter of a beat';
+  const whole = Math.floor(b);
+  const frac = b - whole;
+  const f = frac === 0.5 ? '½' : frac === 0.25 ? '¼' : frac === 0.75 ? '¾' : '';
+  return `${whole}${f} beats`;
+}
+
+/** What to count while holding a note: 1 -> "1", 2 -> "1 2", 1.5 -> "1 &", 0.5 -> "½" */
+export function countLabel(b) {
+  if (b < 1) return b === 0.5 ? '½' : '¼';
+  const n = Math.floor(b + 1e-9);
+  const parts = Array.from({ length: n }, (_, i) => String(i + 1));
+  if (b - n >= 0.5 - 1e-9) parts.push('&');
+  return parts.join(' ');
+}
