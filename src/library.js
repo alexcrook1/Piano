@@ -96,6 +96,16 @@ export const LIBRARY = [
       { id: 'chorus', title: 'Chorus', bars: ['Dm', 'C', 'Dm', 'C'] },
     ],
   },
+  {
+    id: 'kids',
+    title: 'Kids',
+    artist: 'MGMT',
+    key: 'A minor (easy key)',
+    bpm: 122,
+    status: 'ready',
+    note: 'The main four-chord loop, which runs through the whole song. The record is in F sharp minor, so this is moved to white keys to make it easy. One chord per bar is a guess. Check by ear.',
+    parts: [{ id: 'loop', title: 'Main loop', bars: ['Am', 'F', 'C', 'G'] }],
+  },
 ];
 
 const DUR = { 1: 'w', 2: 'h', 4: 'q' };
