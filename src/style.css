@@ -157,3 +157,12 @@ h1, h2, h3 { margin: 0 0 .4em; }
 .section { margin: 14px 2px 2px; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .row-card.dim { opacity: .65; }
 .note { margin: 2px 0 8px; color: #cfcce8; line-height: 1.45; }
+
+/* importing music */
+.hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+label.btn { display: block; text-align: center; cursor: pointer; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.big-check { width: 28px; height: 28px; accent-color: var(--accent); flex: none; }
+.input.small { width: auto; padding: 10px 12px; flex: none; }
+.note.bad { color: #fca5a5; }
+.btn:disabled { opacity: .4; }

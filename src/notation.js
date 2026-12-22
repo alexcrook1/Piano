@@ -82,6 +82,7 @@ export function pagesFor(song, perPage) {
  */
 export function drawSongPage(container, song, { page, perPage, current, wrong = false }) {
   const clef = song.hand === 'left' ? 'bass' : 'treble';
+  const bpb = song.beatsPerBar || 4;
   const W = perPage >= 4 ? 700 : perPage === 3 ? 580 : 420;
   const lift = song.chords ? 26 : 0; // headroom for chord symbols
   const H = 150 + lift;
@@ -102,11 +103,12 @@ export function drawSongPage(container, song, { page, perPage, current, wrong = 
     const stave = new Stave(x, lift, width);
     if (i === 0) {
       stave.addClef(clef);
-      if (firstPage) stave.addTimeSignature('4/4');
+      if (firstPage) stave.addTimeSignature(`${bpb}/4`);
     }
     if (absMeasure === totalMeasures - 1) stave.setEndBarType(Barline.type.END);
     stave.setContext(ctx).draw();
 
+    const seen = {}; // accidentals already shown in this bar, so a later natural can be marked
     const notes = m.map((ev) => {
       const dur = ev.dur + (ev.dotted ? 'd' : '');
       const done = ev.index < current;
@@ -117,7 +119,12 @@ export function drawSongPage(container, song, { page, perPage, current, wrong = 
         sn = new StaveNote({ keys: [clef === 'bass' ? 'd/3' : 'b/4'], duration: dur + 'r', clef });
       } else {
         sn = new StaveNote({ keys: ev.notes.map(vexKey), duration: dur, clef, auto_stem: true });
-        ev.notes.forEach((n, k) => n.acc && sn.addModifier(new Accidental(n.acc), k));
+        ev.notes.forEach((n, k) => {
+          const pos = `${n.letter}${n.octave}`;
+          if (n.acc) sn.addModifier(new Accidental(n.acc), k);
+          else if (seen[pos]) sn.addModifier(new Accidental('n'), k);
+          seen[pos] = n.acc;
+        });
       }
       if (ev.label) {
         const ann = new Annotation(ev.label).setFont('Arial', 15, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
@@ -128,7 +135,7 @@ export function drawSongPage(container, song, { page, perPage, current, wrong = 
       if (isCur) currentNote = sn;
       return sn;
     });
-    const voice = new Voice({ num_beats: 4, beat_value: 4 }).setMode(Voice.Mode.SOFT);
+    const voice = new Voice({ num_beats: bpb, beat_value: 4 }).setMode(Voice.Mode.SOFT);
     voice.addTickables(notes);
     const avail = Math.max(50, stave.getNoteEndX() - stave.getNoteStartX() - 14);
     new Formatter().joinVoices([voice]).format([voice], avail);

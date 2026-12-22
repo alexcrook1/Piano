@@ -3,6 +3,7 @@
 export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const PITCH_CLASS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
 
 export const LOWEST = 21; // A0
@@ -24,6 +25,11 @@ export const isBlack = (midi) => BLACK_PCS.has(((midi % 12) + 12) % 12);
 /** midi -> "C4" (sharps) */
 export function midiToName(midi) {
   return SHARP_NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+}
+
+/** midi -> "Bb3" (flats) */
+export function midiToNameFlat(midi) {
+  return FLAT_NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
 }
 
 /** midi -> "C" / "F#" for key labels */

@@ -2,6 +2,7 @@
 // hand: 'right' (treble clef) or 'left' (bass clef). bpm is the "listen" tempo.
 import { parseSong } from './music.js';
 import { libraryPart } from './library.js';
+import { importedPart } from './imports.js';
 
 const RAW = [
   {
@@ -69,4 +70,4 @@ export const SONGS = RAW.map((s) => {
   return { hand: 'right', ...s, events, measures, noteCount: events.filter((e) => !e.rest).length };
 });
 
-export const songById = (id) => SONGS.find((s) => s.id === id) || libraryPart(id);
+export const songById = (id) => SONGS.find((s) => s.id === id) || libraryPart(id) || importedPart(id);

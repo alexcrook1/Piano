@@ -3,6 +3,7 @@ import { go } from '../router.js';
 import { getActive, recordResult } from '../store.js';
 import { SONGS, songById } from '../songs.js';
 import { LIBRARY, libraryEntry } from '../library.js';
+import { listPieces } from '../imports.js';
 import { drawSongPage, pagesFor, pageOfEvent } from '../notation.js';
 import { playShell } from '../playShell.js';
 import { subscribe, held } from '../input.js';
@@ -19,6 +20,16 @@ export function songsList(root) {
       h(
         'div',
         { class: 'list' },
+        h('button', { class: 'btn primary big', type: 'button', onclick: () => go('import') }, '＋ Import music'),
+        listPieces().length ? h('h3', { class: 'section' }, 'My imports') : null,
+        listPieces().map((it) =>
+          h(
+            'button',
+            { class: 'row-card', type: 'button', onclick: () => go('piece', { id: it.id }) },
+            h('span', { class: 'num emoji' }, '🎼'),
+            h('span', { class: 'grow' }, h('b', {}, it.title), h('small', {}, `${it.parts.length} part${it.parts.length > 1 ? 's' : ''}`)),
+          ),
+        ),
         h('h3', { class: 'section' }, 'Tunes to read'),
         SONGS.map((s) => {
           const r = p.songs[s.id];
